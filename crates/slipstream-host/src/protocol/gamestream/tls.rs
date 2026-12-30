@@ -198,14 +198,14 @@ fn accept_legacy_moonlight_cert(
     webpki_err: rustls::Error,
 ) -> Result<HandshakeSignatureValid, rustls::Error> {
     use rsa::pkcs8::DecodePublicKey;
+    use rsa::sha2::{Sha256, Sha384, Sha512};
     use rsa::signature::Verifier;
-    use rsa::{pkcs1v15, pss, RsaPublicKey};
-    use sha2::{Sha256, Sha384, Sha512};
+    use rsa::{pkcs1v15, pss, PublicKey};
 
     let Ok((_, x509)) = x509_parser::parse_x509_certificate(cert.as_ref()) else {
         return Err(webpki_err);
     };
-    let Ok(key) = RsaPublicKey::from_public_key_der(x509.public_key().raw) else {
+    let Ok(key) = PublicKey::from_public_key_der(x509.public_key().raw) else {
         return Err(webpki_err); // not an RSA cert — leave webpki's verdict in place
     };
     let sig = dss.signature();

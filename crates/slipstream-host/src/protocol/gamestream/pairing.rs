@@ -8,9 +8,9 @@ use super::crypto;
 use anyhow::{anyhow, bail, Context, Result};
 use rsa::pkcs1v15::{Signature, VerifyingKey};
 use rsa::pkcs8::DecodePublicKey;
+use rsa::sha2::Sha256;
 use rsa::signature::{SignatureEncoding, Signer, Verifier};
-use rsa::RsaPublicKey;
-use sha2::Sha256;
+use rsa::PublicKey;
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
@@ -96,7 +96,7 @@ struct Session {
     aes_key: [u8; 16],
     client_cert_der: Vec<u8>,
     client_cert_sig: Vec<u8>,
-    client_pubkey: RsaPublicKey,
+    client_pubkey: PublicKey,
     serversecret: [u8; 16],
     server_challenge: [u8; 16],
     /// The client's phase-3 hash, recomputed + checked in phase 4.
@@ -303,7 +303,7 @@ impl Pairing {
     }
 }
 
-fn verify256(pubkey: &RsaPublicKey, msg: &[u8], sig: &[u8]) -> Result<()> {
+fn verify256(pubkey: &PublicKey, msg: &[u8], sig: &[u8]) -> Result<()> {
     let vk = VerifyingKey::<Sha256>::new(pubkey.clone());
     let signature = Signature::try_from(sig).context("parse client signature")?;
     vk.verify(msg, &signature)
@@ -311,14 +311,14 @@ fn verify256(pubkey: &RsaPublicKey, msg: &[u8], sig: &[u8]) -> Result<()> {
     Ok(())
 }
 
-fn parse_client_cert(pem_bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8>, RsaPublicKey)> {
+fn parse_client_cert(pem_bytes: &[u8]) -> Result<(Vec<u8>, Vec<u8>, PublicKey)> {
     let (_, pem) =
         x509_parser::pem::parse_x509_pem(pem_bytes).map_err(|e| anyhow!("client cert pem: {e}"))?;
     let der = pem.contents.clone();
     let x509 = pem.parse_x509().context("parse client x509")?;
     let sig = x509.signature_value.data.to_vec();
     let pubkey =
-        RsaPublicKey::from_public_key_der(x509.public_key().raw).context("client rsa pubkey")?;
+        PublicKey::from_public_key_der(x509.public_key().raw).context("client rsa pubkey")?;
     Ok((der, sig, pubkey))
 }
 
