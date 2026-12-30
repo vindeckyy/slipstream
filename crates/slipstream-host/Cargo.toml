@@ -63,7 +63,10 @@ mac_address = "1"
 if-addrs = "0.13"
 tokio = { version = "1", features = ["full"] }
 parking_lot = "0.12"
-rsa = "0.9"
+rsa = { version = "0.10", features = ["pkcs1v15"] }
+# OS RNG for RSA host-key generation: rsa 0.10 keygen needs a rand_core 0.10 TryCryptoRng,
+# which rand 0.8's thread_rng does not implement. Already in the lock via rsa/crypto-common.
+getrandom = "0.4"
 sha2 = { version = "0.10", features = ["oid"] }
 aes = "0.8"
 aes-gcm = "0.10"

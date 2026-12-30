@@ -5,8 +5,8 @@
 use anyhow::{anyhow, Context, Result};
 use rsa::pkcs1v15::SigningKey;
 use rsa::pkcs8::{DecodePrivateKey, EncodePrivateKey, LineEnding};
-use rsa::RsaPrivateKey;
-use sha2::Sha256;
+use rsa::sha2::Sha256;
+use rsa::PrivateKey;
 use ss_paths::config_dir;
 use std::fs;
 
@@ -51,7 +51,7 @@ impl ServerIdentity {
 
     /// Build an identity from PEMs (no I/O).
     pub fn from_pems(cert_pem: String, key_pem: String) -> Result<ServerIdentity> {
-        let priv_key = RsaPrivateKey::from_pkcs8_pem(&key_pem).context("parse host private key")?;
+        let priv_key = PrivateKey::from_pkcs8_pem(&key_pem).context("parse host private key")?;
         let signing_key = SigningKey::<Sha256>::new(priv_key);
         let signature = cert_signature(&cert_pem)?;
         Ok(ServerIdentity {
@@ -76,8 +76,8 @@ fn generate() -> Result<(String, String)> {
     // RSA-2048 identity, so generate the key with the pure-Rust `rsa` crate (already a dep for the
     // pairing signer) and hand the PKCS#8 PEM to rcgen, whose ring backend *can* load + self-sign
     // with it. Returning that same PEM keeps it byte-identical to what `from_pems` re-parses.
-    let mut rng = rand::thread_rng();
-    let priv_key = RsaPrivateKey::new(&mut rng, 2048).context("generate RSA-2048 host key")?;
+    let priv_key =
+        PrivateKey::new(&mut getrandom::SysRng, 2048).context("generate RSA-2048 host key")?;
     let key_pem = priv_key
         .to_pkcs8_pem(LineEnding::LF)
         .context("encode host key as PKCS#8 PEM")?
