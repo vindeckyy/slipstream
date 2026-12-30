@@ -82,3 +82,16 @@ jobs:
           persist-credentials: false
       - name: Check repository policy
         run: bash scripts/ci/check-repository-policy.sh
+
+  cargo-audit:
+    name: Cargo audit
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
+        with:
+          tool: cargo-audit
+      - name: Run cargo audit
+        run: cargo audit
